@@ -1,0 +1,142 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // Global safety net: deny everything by default
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isOwner(userId) {
+      return isSignedIn() && request.auth.uid == userId;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isValidPosterStyle(style) {
+      return style is string && style in ['AURORA', 'PRISM', 'NEON_COBALT', 'VOID_VIOLET'];
+    }
+
+    function isValidDropType(dropType) {
+      return dropType is string && dropType in [
+        'CONTACT_RECEIVED',
+        'CONTACT_SWAPPED',
+        'CONTACT_DECLINED',
+        'PHOTO_SHARED',
+        'PHOTO_RECEIVED'
+      ];
+    }
+
+    function isValidContactCard(data, userId) {
+      return data.userId is string && data.userId == userId &&
+             data.displayName is string && data.displayName.size() >= 1 && data.displayName.size() <= 60 &&
+             data.phoneNumber is string && data.phoneNumber.size() <= 30 &&
+             data.email is string && data.email.size() <= 100 &&
+             data.socialHandle is string && data.socialHandle.size() <= 60 &&
+             data.tagline is string && data.tagline.size() <= 140 &&
+             isValidPosterStyle(data.posterStyle) &&
+             (!('avatarUri' in data) || (data.avatarUri is string && data.avatarUri.size() <= 500)) &&
+             data.shareToken is string && data.shareToken.size() >= 4 && data.shareToken.size() <= 32 &&
+             data.createdAt is timestamp && data.createdAt <= request.time &&
+             data.updatedAt is timestamp && data.updatedAt <= request.time;
+    }
+
+    function isValidDropRecord(data, userId) {
+      return data.userId is string && data.userId == userId &&
+             data.peerName is string && data.peerName.size() >= 1 && data.peerName.size() <= 60 &&
+             data.peerPhone is string && data.peerPhone.size() <= 30 &&
+             data.peerEmail is string && data.peerEmail.size() <= 100 &&
+             data.peerSocial is string && data.peerSocial.size() <= 60 &&
+             data.peerTagline is string && data.peerTagline.size() <= 140 &&
+             isValidPosterStyle(data.peerPosterStyle) &&
+             isValidDropType(data.dropType) &&
+             data.rssiDbm is int && data.rssiDbm >= -100 && data.rssiDbm <= 0 &&
+             (data.topEdgeScore is float || data.topEdgeScore is int) && data.topEdgeScore >= 0.0 && data.topEdgeScore <= 1.0 &&
+             data.savedToContacts is bool &&
+             data.note is string && data.note.size() <= 240 &&
+             data.createdAt is timestamp && data.createdAt <= request.time &&
+             data.updatedAt is timestamp && data.updatedAt <= request.time;
+    }
+
+    match /users/{userId} {
+      allow get: if isOwner(userId) && isValidId(userId);
+      allow list: if isOwner(userId);
+
+      allow create: if isOwner(userId) &&
+                       isValidId(userId) &&
+                       incoming().keys().hasAll([
+                         'userId', 'displayName', 'phoneNumber', 'email',
+                         'socialHandle', 'tagline', 'posterStyle', 'shareToken',
+                         'createdAt', 'updatedAt'
+                       ]) &&
+                       incoming().keys().hasOnly([
+                         'userId', 'displayName', 'phoneNumber', 'email',
+                         'socialHandle', 'tagline', 'posterStyle', 'avatarUri',
+                         'shareToken', 'createdAt', 'updatedAt'
+                       ]) &&
+                       isValidContactCard(incoming(), userId);
+
+      allow update: if isOwner(userId) &&
+                       isValidId(userId) &&
+                       isValidContactCard(incoming(), userId) &&
+                       incoming().userId == existing().userId &&
+                       incoming().createdAt == existing().createdAt &&
+                       incoming().diff(existing()).affectedKeys().hasOnly([
+                         'displayName', 'phoneNumber', 'email',
+                         'socialHandle', 'tagline', 'posterStyle', 'avatarUri',
+                         'shareToken', 'updatedAt'
+                       ]);
+
+      allow delete: if isOwner(userId) && isValidId(userId);
+
+      match /drops/{dropId} {
+        allow get: if isOwner(userId) && isValidId(userId) && isValidId(dropId);
+        allow list: if isOwner(userId);
+
+        allow create: if isOwner(userId) &&
+                         isValidId(userId) &&
+                         isValidId(dropId) &&
+                         incoming().keys().hasAll([
+                           'userId', 'peerName', 'peerPhone', 'peerEmail',
+                           'peerSocial', 'peerTagline', 'peerPosterStyle', 'dropType',
+                           'rssiDbm', 'topEdgeScore', 'savedToContacts', 'note',
+                           'createdAt', 'updatedAt'
+                         ]) &&
+                         incoming().keys().hasOnly([
+                           'userId', 'peerName', 'peerPhone', 'peerEmail',
+                           'peerSocial', 'peerTagline', 'peerPosterStyle', 'dropType',
+                           'rssiDbm', 'topEdgeScore', 'savedToContacts', 'note',
+                           'createdAt', 'updatedAt'
+                         ]) &&
+                         isValidDropRecord(incoming(), userId);
+
+        allow update: if isOwner(userId) &&
+                         isValidId(userId) &&
+                         isValidId(dropId) &&
+                         isValidDropRecord(incoming(), userId) &&
+                         incoming().userId == existing().userId &&
+                         incoming().createdAt == existing().createdAt &&
+                         incoming().diff(existing()).affectedKeys().hasOnly([
+                           'dropType', 'savedToContacts', 'note', 'updatedAt'
+                         ]);
+
+        allow delete: if isOwner(userId) && isValidId(userId) && isValidId(dropId);
+      }
+    }
+  }
+}

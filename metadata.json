@@ -1,0 +1,6 @@
+{
+  "name": "Name Drop",
+  "description": "Bluetooth-only top-to-top contact card swap, Name Drop Share file transfer, and real two-phone BLE tap-to-pay for Android.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

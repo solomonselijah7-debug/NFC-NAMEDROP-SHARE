@@ -1,0 +1,47 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">Name Drop</string>
+    <string name="namedrop_active_title">NameDrop Active</string>
+    <string name="namedrop_active_subtitle">Top-to-top BLE proximity listening enabled</string>
+    <string name="namedrop_off_label">NameDrop Off</string>
+    <string name="namedrop_on_label">NameDrop Active</string>
+    <string name="channel_namedrop_service">NameDrop Background Service</string>
+    <string name="channel_namedrop_incoming">NameDrop Incoming Drops</string>
+    <string name="sign_in_headline">Name Drop</string>
+    <string name="sign_in_subhead">Bring phones together at the top edge to share contact cards and photos over Bluetooth.</string>
+    <string name="sign_in_google_cta">Sign in with Google</string>
+    <string name="tab_drop">Drop</string>
+    <string name="tab_quick_share">Quick Share</string>
+    <string name="tab_card">My Card</string>
+    <string name="tab_history">History</string>
+    <string name="quick_share_title">Quick Share</string>
+    <string name="quick_share_subtitle">Select photos and broadcast over Bluetooth for instant proximity sharing.</string>
+    <string name="quick_share_start_broadcast">Start Broadcast</string>
+    <string name="quick_share_stop_broadcast">Stop Broadcast</string>
+    <string name="quick_share_pick_photos">Select Photos</string>
+    <string name="quick_share_pick_files">Add Files</string>
+    <string name="quick_share_open_system">Open System Quick Share</string>
+    <string name="nfc_connection_dropped">Tap again — NFC connection dropped too fast.</string>
+    <string name="share_target_label">NameDrop Share Android</string>
+    <string name="hold_near_nfc_title">Hold Near Device</string>
+    <string name="hold_near_nfc_body">Hold this device using NFC near another device that has NFC and has Name Drop.</string>
+
+    <!-- Contact Card / Swap UI & Preview Controls -->
+    <string name="contact_swap_screen_title">Contact Swap Preview</string>
+    <string name="contact_swap_screen_subtitle">Top-edge wave trigger and sliding contact card bottom sheet</string>
+    <string name="trigger_contact_card_cta">Trigger Contact Card</string>
+    <string name="reset_cta">Reset</string>
+    <string name="receive_only_cta">Receive only</string>
+    <string name="share_cta">Share</string>
+    <string name="manage_info_settings_link">Manage info in contact settings</string>
+    <string name="contact_settings_title">Contact Settings</string>
+    <string name="save_changes_cta">Save</string>
+    <string name="cancel_cta">Cancel</string>
+
+    <!-- Legacy / Overlay compatibility strings -->
+    <string name="receive_cta">Receive only</string>
+    <string name="swap_cta">Share</string>
+    <string name="decline_cta">Decline</string>
+    <string name="unreceive_cta">Unreceive</string>
+    <string name="unlock_to_receive">Unlock device to receive contact</string>
+</resources>

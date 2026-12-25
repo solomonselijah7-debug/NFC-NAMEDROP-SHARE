@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <color name="ios_bg_light">#FFF2F2F7</color>
+    <color name="ios_bg_dark">#FF000000</color>
+    <color name="ios_accent_blue">#FF0A84FF</color>
+    <color name="ios_green">#FF30D158</color>
+    <color name="ios_red">#FFFF453A</color>
+</resources>

@@ -1,0 +1,91 @@
+{
+  "entities": {
+    "ContactCardProfile": {
+      "title": "ContactCardProfile",
+      "description": "User's customizable NameDrop Contact Card synced across devices.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string", "description": "Firebase Auth UID of the owner" },
+        "displayName": { "type": "string", "description": "Public display name shown on Contact Card" },
+        "phoneNumber": { "type": "string", "description": "Phone number to share" },
+        "email": { "type": "string", "description": "Email address to share" },
+        "socialHandle": { "type": "string", "description": "Social handle (e.g., @alex)" },
+        "tagline": { "type": "string", "description": "Short bio or Gemini-polished tagline" },
+        "posterStyle": {
+          "type": "string",
+          "enum": ["AURORA", "PRISM", "NEON_COBALT", "VOID_VIOLET"],
+          "description": "Liquid glass poster background style"
+        },
+        "avatarUri": { "type": "string", "description": "Optional local or profile photo URI" },
+        "shareToken": { "type": "string", "description": "Short BLE service identity token" },
+        "createdAt": { "type": "string", "format": "date-time", "description": "Server timestamp on creation" },
+        "updatedAt": { "type": "string", "format": "date-time", "description": "Server timestamp on update" }
+      },
+      "required": [
+        "userId",
+        "displayName",
+        "phoneNumber",
+        "email",
+        "socialHandle",
+        "tagline",
+        "posterStyle",
+        "shareToken",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "DropRecord": {
+      "title": "DropRecord",
+      "description": "History record of a NameDrop contact card or photo exchange event.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string", "description": "Owner Firebase Auth UID" },
+        "peerName": { "type": "string", "description": "Peer contact name or device label" },
+        "peerPhone": { "type": "string", "description": "Peer phone number" },
+        "peerEmail": { "type": "string", "description": "Peer email" },
+        "peerSocial": { "type": "string", "description": "Peer social handle" },
+        "peerTagline": { "type": "string", "description": "Peer card tagline" },
+        "peerPosterStyle": {
+          "type": "string",
+          "enum": ["AURORA", "PRISM", "NEON_COBALT", "VOID_VIOLET"]
+        },
+        "dropType": {
+          "type": "string",
+          "enum": ["CONTACT_RECEIVED", "CONTACT_SWAPPED", "CONTACT_DECLINED", "PHOTO_SHARED", "PHOTO_RECEIVED"]
+        },
+        "rssiDbm": { "type": "integer", "description": "Measured BLE RSSI in dBm at trigger" },
+        "topEdgeScore": { "type": "number", "description": "Sensor fusion top-edge proximity confidence 0.0-1.0" },
+        "savedToContacts": { "type": "boolean", "description": "Whether written to Android ContactsContract" },
+        "note": { "type": "string", "description": "Optional Gemini icebreaker or transfer note" },
+        "createdAt": { "type": "string", "format": "date-time", "description": "Server timestamp on creation" },
+        "updatedAt": { "type": "string", "format": "date-time", "description": "Server timestamp on update" }
+      },
+      "required": [
+        "userId",
+        "peerName",
+        "peerPhone",
+        "peerEmail",
+        "peerSocial",
+        "peerTagline",
+        "peerPosterStyle",
+        "dropType",
+        "rssiDbm",
+        "topEdgeScore",
+        "savedToContacts",
+        "note",
+        "createdAt",
+        "updatedAt"
+      ]
+    }
+  },
+  "firestore": {
+    "/users/{userId}": {
+      "schema": { "$ref": "#/entities/ContactCardProfile" },
+      "description": "Private owner-isolated Contact Card profile for each user."
+    },
+    "/users/{userId}/drops/{dropId}": {
+      "schema": { "$ref": "#/entities/DropRecord" },
+      "description": "Owner-isolated subcollection of NameDrop contact and photo transfer records."
+    }
+  }
+}

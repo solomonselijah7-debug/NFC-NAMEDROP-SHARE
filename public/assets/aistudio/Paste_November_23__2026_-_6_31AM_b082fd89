@@ -1,0 +1,444 @@
+# COMPLETE BUILD PROMPT: "Name Drop" for Android (Bluetooth only, iOS-style design)
+
+This is ONE complete brief. It has two parts and a final checklist:
+- **Part 1** describes the whole app, screen by screen, with the animation breakdowns from the two reference videos.
+- **Part 2** lists the compatibility rules, bug fixes, and real-device features that every build must follow. **If anything in Part 1 seems to conflict with Part 2, Part 2 wins.**
+
+**Order of work:** (1) Part 2, sections A, B, and C first, so the app starts and runs on old and new phones and in the background without errors. (2) The rest of Part 1 and Part 2 together. (3) The final checklist at the end.
+
+**How to answer:** Build the complete app. Return the **full code for every file** and a short list of what you built. Do not invent screens, rename features, skip features, or simplify the design. Do not restyle anything. Build every screen fully, with no placeholders, no "coming soon", and no lorem ipsum.
+
+---
+
+# PART 1: THE APP
+
+## Attached reference files (WATCH THESE FIRST)
+
+Four files are attached to this prompt. Study them before you design or code anything. They show exactly how the animations must look and move.
+
+- **reference-A-ios-namedrop.mp4** (10 seconds): two iPhones doing NameDrop, held top edge to top edge. This is the exact animation to copy for the contact card swap in section 6.
+- **reference-A-frames.jpg**: 12 still frames from video A, in order from left to right and top to bottom, in case you cannot play the video.
+- **reference-B-quick-share.mp4** (28 seconds): two Android phones doing Quick Share. This is the exact look to copy for the Quick Share guide and receiver sheet in section 7.
+- **reference-B-frames.jpg**: 16 still frames from video B, in order from left to right and top to bottom, in case you cannot play the video.
+
+If the written breakdown in this prompt and the attached videos ever seem to disagree, **the videos win**.
+
+---
+
+## 0. Research first (do this before building)
+
+Use Google Search to study these references. Look at the images and videos in the results, and read the descriptions of how the animations behave. Copy the **look, timing, and feel**, not logos or branding.
+
+Search for:
+1. `iOS NameDrop animation iPhone 17 contact sharing` and `NameDrop screen recording` (look at the blur, the poster card, "Receive Only" and "Share" buttons, the ripple, the waiting state, the received card)
+2. `iOS 17 NameDrop how it works step by step`
+3. `Android Quick Share how to send a photo nearby device` and `Quick Share receive accept decline screen` (look at the bottom sheet, the Accept and Decline buttons, the progress, the "Received" state)
+4. `iOS contact poster design` (large photo, big bold name, the way the number sits at the bottom)
+5. `iOS floating tab bar liquid glass` (the floating pill-shaped navigation bar with frosted glass)
+6. `Apple Wallet tap to pay animation` (only for the feel of the pill dropping from the top, the countdown, and the success check; never copy logos or sounds)
+
+If you cannot open videos, rely on the written animation breakdowns in sections 6 and 7, which describe two reference videos frame by frame.
+
+---
+
+## 1. What the app is
+An Android-only app that lets two nearby phones swap contact cards by holding them together, like iOS NameDrop. Many Android phones have no NFC chip, so the app must use **Bluetooth Low Energy (BLE) only**. It must never require NFC.
+
+## 2. Build target
+- Build a **native Android app: Kotlin + Jetpack Compose for the normal screens, minSdk 24 (no higher than 26)**. Use Material 3 only as a base and restyle everything to look like iOS. The overlay and the swap animation use plain Android views (see Part 2).
+- Use real BLE: advertising and scanning, a GATT server and client, and RSSI (signal strength) for proximity. It must work on **every Android phone, old and new, including Android 8, 9, 10, and newer, and phones with no Google services (see Part 2, section A)**.
+- If you can only produce a web preview, build a high-fidelity interactive prototype instead, with a "Simulate nearby phone" button standing in for BLE, and keep a clean `ProximityService` interface so real BLE can be dropped in later. Say clearly which mode you built.
+
+## 3. Design language (very important)
+- Look like iOS: clean, airy, large rounded corners (20–28 dp on cards, full pill on buttons), soft shadows, frosted-glass blur on bars and sheets, large bold screen titles, generous spacing.
+- Font: San Francisco-like. Use Inter or the system sans font. Large titles 34 sp bold, body 17 sp.
+- Colors: light mode by default with full dark mode. Background #F2F2F7 (dark #000000), cards white (dark #1C1C1E), accent blue #0A84FF, green #30D158 for success, red #FF453A for decline.
+- Spring animations everywhere with iOS-like easing. Haptic feedback on key taps.
+- Big, rounded, centered buttons. No Android-looking elements: no ripple boxes, no floating action button, no Material app bars.
+
+## 4. Onboarding flow
+1. **Sign in screen** with three buttons: Continue with Google, Continue with Apple, Continue with Email. Apple sign-in works through the web flow on Android. People without an Apple account just use another option. Show a small note: "Made for Android."
+2. **Enable Bluetooth screen**: explain why Bluetooth is needed. A big "Enable Bluetooth" button triggers the system prompt (Android does not allow apps to silently turn Bluetooth on). Request each permission one at a time with a friendly explanation first, and **only the permissions that exist on that phone's Android version** (see Part 2, section A, parts 2 and 2b). Whenever the app opens and Bluetooth is off, show the system prompt again plus a gentle banner. Offer a setting that reminds the user they can turn Bluetooth off when they leave.
+3. **Your details screen**: first name, surname, date of birth (iOS-style wheel picker), phone number, country, and region. The country is auto-set to the country the user signed up in and **cannot be changed on this screen**. It **can** be changed later in Settings. The region can only be a region the user is physically in right now (verify with location permission). Minimum age 13, with a friendly message if younger.
+4. **Contact card builder**: the user designs their own contact card with a photo or colored poster background, name style (font and color), phone, email, and optional extra fields (company, social handle, note). Show a live preview that looks like the iOS contact poster: large photo or color filling the card, the name in large bold text near the bottom, the phone number below it.
+5. Finish and go to the Home screen.
+
+## 5. Home screen
+A **floating bottom navigation bar**: a pill-shaped, frosted-glass bar that floats above the content with margin on all sides, NOT attached to the screen edge. Three tabs with simple outline icons:
+1. **Name Drop**
+2. **Test**
+3. **Settings**
+
+### Tab 1: Name Drop
+- A big, fat, rounded, centered button: **"Start Name Drop"**. Tapping it checks Bluetooth, starts the background service, and turns the button into a pulsing **"Name Drop is On"** state with a soft glow.
+- Below it, three guide cards. Each opens a full-screen swipeable guide with a Next button, big illustrations, and a close X:
+  - **Share a contact card**: 1) "Take both phones and tap Next." 2) "Put the top of one phone on the top (camera bar) of the other phone." 3) "An animation plays, then your contact card pops up. Tap Share or Decline." Explain that on Share, each person's card goes to the other phone.
+  - **Share a photo or file**: see section 7 (teaches both Google Quick Share and the built-in Name Drop Share).
+  - **Use NFC features**: add a small note "Uses Bluetooth, not NFC". Opens the real Bluetooth tap-to-pay feature in section 8.
+
+### Tab 2: Test
+Lets the user try every feature even when name drop is off: **Test contact card** (plays the full animation from section 6 with a fake nearby phone, so one phone is enough), **Test Quick Share** (the receiver sheet from section 7 with a fake sender, labeled "Simulation"), **Test Name Drop Share** (the real two-phone file sharing from Part 2), and **Test NFC features** (the real two-phone flow from Part 2). Each has a Run button and a result message.
+
+### Tab 3: Settings
+Edit profile (name, surname, date of birth, phone, country, region rules as above), edit contact card, and a **Bluetooth section with an "Edit" row**:
+- A slider labeled **"Touch distance"** from **-30 dBm** ("Touch: phones must be almost touching") to **-70 dBm** ("Nearby: about arm's length"). Default **-45**.
+- The closer the value is to -30, the closer the phones must be. Show a live signal-strength readout and a "Test" button.
+- Also: sign out, delete account, privacy, about.
+
+---
+
+## 6. The contact card swap (reference video A: iOS NameDrop)
+
+This is a frame-by-frame breakdown of a real recording of two iPhones doing NameDrop. Two phones are held top edge to top edge (camera bars touching), one upside down relative to the other. Copy this on **both** phones.
+
+**Trigger:** when the other phone running the app comes within the chosen signal strength (RSSI at or above the threshold, smoothed over about 5 readings so it does not flicker).
+
+**Sequence (about 8 seconds in the reference; the first part is about 1 second):**
+1. **Haptic buzz** the moment the phones are detected.
+2. **Blur (0–1 s):** the home screen and app icons go soft, like a frosted-glass layer fading in over the whole screen (about 300–500 ms).
+3. **Poster appears (1–3 s):** the user's **own contact poster fades in full screen** out of the blur: a large photo or color fills the screen, the title **"Sharing Contact Info"** sits at the top, the name and phone number sit near the bottom, and two wide pill buttons sit at the very bottom: **Receive Only** and **Share**. A soft glow runs along the top edge, the edge touching the other phone.
+4. **Liquid ripple (during step 3 to 5):** the poster looks wavy and slightly smeared, as if it is flowing toward the other phone. The distortion is strongest near the top edge and softer toward the bottom. Use a smooth displacement or wave shader, 600–800 ms, repeating gently while waiting.
+5. **Waiting (about 4–5 s):** after the user taps a button, the title changes to **"Waiting…"** with a small spinner next to it. The bottom button becomes a single **Cancel** pill. The poster keeps the soft wave and slight blur.
+6. **Dark flash (about 300 ms):** both screens briefly fade almost to black when the exchange completes.
+7. **Received card (final 2 s):** the **other person's contact card fades and slides in**: large photo on top (filling most of the screen), then a rounded bottom sheet with their name, phone number, and fields (phone, notes), and buttons **Save Contact** and **Done**.
+
+**Rules:**
+- Swapping means **both** cards are exchanged. **Receive Only** gives the user the other card without sending theirs. **Cancel/Decline** closes everything with a smooth fade and sends nothing.
+- The card must appear as an **overlay on top of other apps** (permission "Display over other apps", SYSTEM_ALERT_WINDOW). Guide the user to enable it during setup.
+- Save to the phone's Contacts app with the standard contact insert intent, or export a vCard.
+- Send the card as a small vCard string over a BLE GATT characteristic, encrypted, and only after both users confirm.
+
+---
+
+## 7. File sharing guide and receiver sheet (reference video B: Pixel Quick Share)
+
+This is a frame-by-frame breakdown of a 28-second recording of two Android phones using Quick Share. Quick Share is Google's own system feature, and the app cannot control its popup. So the app (a) teaches Google Quick Share step by step with illustrations, and (b) has its **own real file sharing, "Name Drop Share" (Part 2, section I)**, whose receiver sheet looks exactly like the one below.
+
+**Sender phone (what the guide shows):**
+1. Open **Photos** and pick a picture. Tap **Share**.
+2. In the share sheet, tap **Quick Share**. A tall white sheet titled "Quick Share" opens with a preview of the selected picture and a row that searches for nearby devices.
+3. Bring the sender phone close to the other phone (about 10–20 cm, held over or next to it, tilted slightly). The other phone's name appears as a chip to tap, and the sender then shows the transfer progress.
+
+**Receiver phone (the Name Drop Share receiver sheet copies this, in this order):**
+1. **Bottom sheet slides up** from the bottom over the home screen, white and rounded (28 dp top corners), with a small circular **Quick Share icon** and the label "Quick Share" at the top center, and an **X** at the top right.
+2. **Connecting state:** the title reads "[Device name] is sharing with you", three small dots animate in the middle, a small "From [Device name]" line, a **Decline** text button on the left, and a black **Accept** pill on the right.
+3. **Ready state:** the dots are replaced by a device chip (small icon plus "[Device name]"), then a centered **thumbnail** of the picture with a text line below it ("1 image" with the file size). **Decline** is a light-gray pill on the left, **Accept** is a black pill on the right.
+4. **Receiving state (after Accept):** the title changes to **"Receiving…"**, the thumbnail stays, a thin progress bar fills, and the buttons become a single **Cancel**.
+5. **Received state:** the title changes to **"Received"**, the thumbnail gets a **check-mark badge**, and the buttons become **View downloads** (light gray) and **Open** (black pill with a small app icon).
+6. Smooth, quick crossfades between states (about 200 ms), with the sheet itself gently pushing the wallpaper back.
+
+**Background behavior to explain in the guide:** name drop keeps running in the background. The user can close the name drop app, open Photos, and share with Quick Share, and the other phone only needs to be awake and nearby.
+
+---
+
+## 8. "NFC features" (works for real over Bluetooth)
+This feature behaves like real NFC tap-to-pay between two phones, but over Bluetooth. It is **not a simulation**. The complete behavior (Terminal and NFC Reader roles, real proximity detection, biometrics, 3-2-1 countdown, island animation, chime only after a real receipt, 4,000 coins, no real money) is specified in **Part 2, section H**. Follow that section exactly. Use an original chime and no Apple branding.
+
+## 9. Background behavior
+- Name drop keeps working when the user leaves the app, using a **foreground service** with a persistent notification ("Name Drop is on") and a Stop button.
+- Other apps (Photos, Quick Share) can run while name drop stays active.
+
+## 10. Quality rules
+- No crashes if Bluetooth is off, permissions are denied, or the other phone leaves mid-swap. Show friendly iOS-style alerts and a way to retry.
+- Smooth 60 fps. Handle small and large phones and rotation.
+- Privacy: always ask consent before sharing a card, never share without a tap, never store real payment data.
+- Put all text in one strings file for translation.
+
+## 11. Final checklist (verify before finishing)
+The full final checklist is at the very end of this document (after Part 2).
+
+
+---
+
+# PART 2: COMPATIBILITY RULES, FIXES, AND REAL-DEVICE FEATURES (these win over Part 1)
+
+Every item below is a requirement. The earlier build of this app failed on older phones and in the background, showed a demo photo instead of the real photo, and simulated features that must be real. Build it so none of that can happen.
+
+## A. OLDER PHONES (Android 8, 9, 10 and up): never crash because of the Android version, and work without Google services (HIGHEST PRIORITY)
+
+**The exact error seen on a Huawei Mate 20 Lite in testing:**
+`NoClassDefFoundError: Failed resolution of: Landroid/graphics/RuntimeShader; Caused by: ClassNotFoundException: Didn't find class "android.graphics.RuntimeShader"`
+
+**What it means:** The swap animation uses `RuntimeShader` (AGSL), which only exists on **Android 13 (API 33) and newer**. Older phones (for example the Huawei Mate 20 Lite, which runs Android 8 or 9) do not have that class, so the app crashes when two phones meet and the swap never happens. The same risk exists for `RenderEffect` (needs Android 12, API 31).
+
+**The rule from now on: EVERY Android phone must be supported, including old ones. No feature may crash because of the Android version.**
+
+### 1. Fix the animation on all Android versions
+Build the animation in three tiers and pick the tier at runtime with `Build.VERSION.SDK_INT`:
+- **Tier A (Android 13+):** AGSL `RuntimeShader` ripple, if you want it.
+- **Tier B (Android 12):** `RenderEffect` blur plus the Canvas wave below.
+- **Tier C (Android 11 and older, and the default for everything):** a **pure Compose / Canvas animation that works on every version**: a translucent frosted scrim fading in (animated alpha, plus a soft gradient), a glowing light along the top edge, a slow liquid wave made of two or three animated sine-wave `Path`s with gradient fills moving down the screen, then the card rising with a spring animation. Same timing and the same look as in section E.
+- **Important:** put any API 31+ and API 33+ code in **separate classes or functions** marked with `@RequiresApi`, and only call them **after** the version check. Never reference `RuntimeShader` or `RenderEffect` from code that runs on older versions. Otherwise the class fails to load and the app crashes, exactly like the crash on the Huawei Mate 20 Lite.
+- **Catch `Throwable`, not just `Exception`.** `NoClassDefFoundError` is an `Error`. Wrap the animation start in `try/catch (Throwable)` and if anything fails, fall back to Tier C instead of crashing.
+- **The animation must never be able to stop the swap.** If the animation fails completely, skip it and go straight to the card screen, and the Share and swap must still work.
+
+### 2. Support older Bluetooth and older Android versions everywhere
+- Set `minSdk` as low as the dependencies allow (aim for **24**, no higher than **26**). Set `targetSdk` to the current recommended level.
+- **Bluetooth:** use only **classic BLE 4.0/4.2 features** (legacy advertising, legacy scanning, GATT). Do **not** require BLE 5 features (extended advertising, 2M PHY, coded PHY). Many older phones, such as the Mate 20 Lite, only support BLE 4.x.
+- **Advertising support check:** older phones may not be able to advertise. At startup check `BluetoothAdapter.isMultipleAdvertisementSupported` and `bluetoothLeAdvertiser != null`. If a phone **cannot advertise**, it must still work by **scanning and connecting** to the other phone (central role), and the other phone acts as the peripheral. A pair of phones must work in every combination: new to new, old to new, new to old, and old to old (when at least one can advertise). Show a friendly message only if neither can.
+- **Packet size:** request MTU 512 but never rely on it. If the MTU stays at the default (23), split the vCard into small numbered chunks (about 18 bytes each) and reassemble. Add a checksum.
+- **Permissions by Android version:**
+  - Android 11 and older: `BLUETOOTH`, `BLUETOOTH_ADMIN` (with `maxSdkVersion="30"`) and `ACCESS_FINE_LOCATION`. **Location services must be ON** on these versions for Bluetooth scanning to find anything. Detect it and show a friendly "Turn on Location so your phone can find nearby phones" prompt.
+  - Android 12+: `BLUETOOTH_SCAN` (with `neverForLocation` where possible), `BLUETOOTH_CONNECT`, `BLUETOOTH_ADVERTISE`.
+  - Android 13+: `POST_NOTIFICATIONS`. Android 14+: `FOREGROUND_SERVICE_CONNECTED_DEVICE`. Request each permission only on the versions that need it.
+- **Foreground service:** use `foregroundServiceType="connectedDevice"` only on Android 10+ (API 29+). On older versions start it with no type.
+- **Overlay:** `TYPE_APPLICATION_OVERLAY` on Android 8+. Keep the full-screen-intent fallback.
+- **Biometrics (NFC features):** use `androidx.biometric` with the device-credential fallback, so older fingerprint phones work. If no biometrics exist, use the phone's PIN or pattern.
+- **Haptics:** use `VibrationEffect` on Android 8+ and the older `vibrate(long)` below that.
+- **Adaptive icon:** keep the adaptive icon for Android 8+, with a normal PNG fallback.
+
+### 2b. Android 10 (API 29) must work fully, with every feature
+Android 10 phones must run the whole app: sign-in, Bluetooth setup, the animation, the swap, background mode, Test tab, and NFC features. Specifically:
+- **Animation:** Android 10 has no `RenderEffect` and no `RuntimeShader`. It must use the Tier C Canvas animation (scrim, glow, sine-wave paths, spring card). Make sure the app never loads those two classes on Android 10.
+- **Bluetooth permissions on Android 10:** `BLUETOOTH`, `BLUETOOTH_ADMIN`, and `ACCESS_FINE_LOCATION` only. The new `BLUETOOTH_SCAN`, `BLUETOOTH_CONNECT`, and `BLUETOOTH_ADVERTISE` permissions do **not** exist on Android 10, so never ask for them there. Android 10 needs **Location turned on** for Bluetooth scanning. Detect it and show a friendly prompt.
+- **Background scanning:** run all scanning inside the foreground service (type `connectedDevice`, which exists on Android 10). Also request `ACCESS_BACKGROUND_LOCATION` on Android 10 with a clear explanation screen, only if the scan stops working when the screen is off or the app is closed.
+- **Starting screens from the background:** Android 10 **blocks apps from opening an activity from the background**. So the contact card must appear through one of these, in order: (1) the "Display over other apps" overlay (`TYPE_APPLICATION_OVERLAY`), (2) a high-priority notification with a **full-screen intent** (declare `USE_FULL_SCREEN_INTENT`), (3) a normal tap-to-open notification. Test all three on Android 10.
+- **Notifications:** create the notification channels (required since Android 8). No `POST_NOTIFICATIONS` permission is needed on Android 10.
+- **Biometrics:** use `androidx.biometric` (works from Android 9) for the NFC features, with a PIN/pattern fallback.
+- **Saving contacts:** use the contacts insert intent (no storage permission needed).
+- **Dark mode:** Android 10 introduced system dark mode, so respect it.
+- Add "Android 10" to the debug log header (Android version, phone model, brand, API level, Bluetooth LE advertising supported yes/no, Google services available yes/no) so problems can be traced fast.
+
+### 3. Work without Google services (many Huawei phones have none)
+- The app must **start and work on phones with no Google Play services**. Check for them with `GoogleApiAvailability` and handle the case where they are missing.
+- If Google services are missing, **hide or disable "Continue with Google"** and show "Google sign-in isn't available on this phone. Use email or Apple instead." Never crash. Email and Apple (browser-based) sign-in must still work.
+- Do not depend on Firebase, Play Services, or any Google-only library for the core name drop, the animation, or the swap.
+
+### 4. Huawei, Honor, Samsung, Xiaomi and other brands: background settings guide
+Add brand-specific steps to the battery guide, detecting the brand with `Build.MANUFACTURER`:
+- **Huawei / Honor:** Settings → Battery → App launch → Name Drop → turn off "Manage automatically" → turn ON Auto-launch, Secondary launch, and Run in background.
+- **Samsung:** Settings → Apps → Name Drop → Battery → Unrestricted.
+- **Xiaomi / Redmi / POCO:** Settings → Apps → Manage apps → Name Drop → Autostart ON, and Battery saver → No restrictions.
+- **Others:** the standard Android "Unrestricted" battery setting.
+
+### 5. Google's Quick Share
+Do not try to control Google's Quick Share. File sharing with an Accept / Decline popup is handled by section I ("Name Drop Share").
+
+### 6. Show the real error to the user
+Keep the "Something went wrong" crash screen, but add a **Copy error** button and send the error to the debug log, so any future problem can be pasted here and fixed fast.
+
+## B. BACKGROUND: animation and card must show instantly with no error (HIGHEST PRIORITY)
+
+**Problem to avoid:** With the app open, the swap animation and card work. When the app is in the background or closed, holding the phones together shows an **error message** and no animation. In the background it must **instantly play the animation and show the contact card, with no message and no error**.
+
+**Likely causes. Fix every one that applies:**
+1. **The overlay is built with Jetpack Compose inside a Service.** A `ComposeView` added to a `WindowManager` from a service **crashes** unless it has a lifecycle. Either (a) make the service a `LifecycleService` that also implements `SavedStateRegistryOwner` and `ViewModelStoreOwner`, and call `setViewTreeLifecycleOwner`, `setViewTreeSavedStateRegistryOwner`, and `setViewTreeViewModelStoreOwner` on the view before adding it, or (b, **preferred for old phones**) build the overlay as a **plain Android `View` with `Canvas` drawing and `ValueAnimator`** (no Compose at all). Use the **same animation view class** in the app and in the overlay, so they behave identically.
+2. **The app tries to open an Activity from the background.** Android 8, 9, and 10 block that. Do not start an Activity as the main path. Use the **overlay window** first.
+3. **The overlay permission or window type is wrong.** Use `TYPE_APPLICATION_OVERLAY` on Android 8+ (and `TYPE_PHONE` is not allowed there). Check `Settings.canDrawOverlays()` before showing. Use the application context with a proper theme. Add `FLAG_LAYOUT_IN_SCREEN` and `FLAG_SHOW_WHEN_LOCKED`; do NOT use `FLAG_NOT_TOUCHABLE` (the Share button must be tappable).
+4. **Slow start in the background.** Keep the overlay **pre-built and hidden** while the service runs, so the animation starts the instant the phones are detected. Wake the screen briefly with a wake lock (`ACQUIRE_CAUSES_WAKEUP`) if it is off.
+5. **The service is killed by the phone.** Huawei needs App launch set to manual (Auto-launch, Secondary launch, Run in background all ON). Detect when the service has been killed and silently restart it.
+6. **Errors are shown to the user.** In the background, **never show an error screen, toast, or error notification**. Catch `Throwable` everywhere, write the problem to the debug log only, and silently fall back through this chain: (1) overlay animation and card, (2) full-screen-intent notification that opens the card screen, (3) a plain "Contact card received. Tap to view." notification. The "Something went wrong" screen may only appear when the app itself is open in the foreground.
+
+**Add to the debug log:** whether the overlay permission is granted, which fallback was used, and the full exception (class and message) if the overlay failed.
+
+## C. LAUNCH CRASH GUARD, LOCKED DESIGN, APP ICON, AND CORRECT PHONE POSITION
+
+**Why this section exists:** An earlier build closed immediately when opened and the AI changed the whole design. This build must never do either.
+
+**1. Prevent launch crashes.** Make sure none of these common causes exist:
+- The foreground service is declared without a `foregroundServiceType`, or the manifest is missing `FOREGROUND_SERVICE` and `FOREGROUND_SERVICE_CONNECTED_DEVICE` permissions (crashes on Android 14 and newer).
+- BLE advertising, scanning, or GATT code starts in `Application.onCreate`, in `MainActivity.onCreate`, or in the service before runtime permissions are granted (SecurityException).
+- A service, receiver, or activity is used in the code but not declared in `AndroidManifest.xml`, or has the wrong `exported` setting.
+- `google-services.json` or Firebase / Google sign-in setup is missing or misconfigured, so initialization crashes at startup. Initialize sign-in lazily, and wrap it so a missing config shows a friendly message instead of crashing.
+- Overlay, notification, or battery-optimization code runs on startup without checking that the permission is granted.
+- A null value or an unfinished screen in the first screen's code.
+Add a global crash guard so any unexpected error on startup shows a friendly "Something went wrong. Tap to restart" screen with the error text, instead of closing the app.
+
+**2. Keep the design exactly as specified.** The design in section 3 of Part 1 is locked. iOS-style look, light mode by default, background #F2F2F7, white cards, accent blue #0A84FF, large bold titles, floating pill-shaped frosted-glass navigation bar with three tabs (Name Drop, Test, Settings), big rounded pill buttons. **Do not redesign, restyle, or rename anything.** Keep every screen from Part 1.
+
+**3. App icon (the normal app logo).** Create a proper, standard Android launcher icon: an **adaptive icon** (foreground and background layers, plus a monochrome layer for themed icons) in `mipmap-anydpi-v26`, with fallback PNG icons for all densities. Design: a rounded-square blue gradient background (#0A84FF to #5AC8FA) with a simple white symbol of two phones touching top to top with a small wave or glow between them. Set it as `android:icon` and `android:roundIcon` in the manifest. The app name under the icon is "Name Drop".
+
+**4. Fix the instructions and illustrations.** Everywhere the app explains how to name drop (the guide cards, the Test tab, onboarding), the phones must NOT be shown or described side by side. The correct way is **end to end**: the two phones are in a vertical line, and the **top edge (camera bar) of one phone touches the top edge of the other**, one phone upside down, exactly like reference video A. Use this wording: "1) Take both phones. 2) Hold them in a straight line, top edge to top edge, so the camera bars touch. 3) Wait for the animation." Redraw every illustration to match.
+
+## D. Sharing a contact card must work and the other phone must show it
+
+**Problem to avoid:** Two phones are held together. Phone A taps **Share**. Phone B shows no contact card at all, and the app closes (crashes) on one or both phones.
+
+**Fix all of these likely causes:**
+
+1. **Receiver must always be ready.** Whenever Name Drop is On, BOTH phones must run, inside the foreground service, BLE **advertising** AND a **GATT server** at the same time, plus **scanning**. A phone must be able to be the sender and the receiver.
+2. **Clear handshake with states.** Implement this exact protocol and log every step:
+   - DETECTED (RSSI at or above the chosen threshold) → CONNECTING → CONNECTED → both sides show the poster screen → user taps Share → card data is sent → receiver confirms → both show the received card → DONE.
+   - If anything fails, go to a FAILED state, show a friendly iOS-style message ("Couldn't connect. Hold the phones closer and try again."), and return to the idle Name Drop screen. **Never crash.**
+3. **BLE payload size.** The default BLE packet is only about 20 bytes, so a vCard will fail or crash. Request **MTU 512** after connecting, and also **split the vCard into numbered chunks** with a start marker, an end marker, and a length check. Re-assemble on the receiver and verify before showing it.
+4. **Android 12+ permissions.** Check BLUETOOTH_CONNECT, BLUETOOTH_SCAN, and BLUETOOTH_ADVERTISE at runtime **before every BLE call**. Wrap all BLE calls in try/catch for SecurityException, IllegalStateException, and null checks. Close GATT connections cleanly on every path.
+5. **Showing the card on the other phone.** Android blocks apps from opening screens from the background. So the receiver must do this, in order:
+   - If "Display over other apps" is granted, show the card as an overlay.
+   - If not, post a **high-priority notification with a full-screen intent** that opens a full-screen Activity with the same card animation.
+   - Also bring the app to the front if it is already running.
+   - If neither works, show a notification "Contact card received. Tap to view."
+6. **Timeouts.** Add a 10-second timeout for connecting and a 10-second timeout for the transfer, with one automatic retry.
+7. **Both screens must react.** When Phone A taps Share, Phone B must immediately show the same poster screen ("Sharing Contact Info", Receive Only / Share) and then the received card. Test that it works in both directions (A to B and B to A).
+8. **Only react to this app.** The contact card trigger must fire only when **both** phones are running this app with Name Drop On. Put a custom service identifier (a unique service UUID) in the BLE advertisement and ignore every other Bluetooth device (headphones, watches, other phones).
+
+## E. The animation must play first, in the right order
+
+**Problem to avoid:** When the phones come together, no animation plays. The correct order is: animation first, then the card, then swap, then save.
+
+**The exact flow to build (on BOTH phones, in this order):**
+1. **Phones detected** → short haptic buzz.
+2. **Slow-motion animation plays first (about 2.5 to 3 seconds, not skippable).** Copy the iPhone NameDrop look from reference video A:
+   - **0.0–0.8 s, blur and glow:** whatever is on screen softens into a frosted-glass blur, and a soft glowing light appears along the **top edge** of the screen (the edge touching the other phone).
+   - **0.8–2.0 s, liquid ripple:** a slow, smooth, wavy ripple travels down from the top edge across the whole screen, like liquid flowing toward the other phone. Use slow, heavy, spring-like easing so it feels like slow motion.
+   - **2.0–3.0 s, the card rises:** the user's own contact card (the one they created) fades and floats up out of the blur, settling into place with a gentle bounce and the glow fading out.
+3. **Own card screen:** the user's own contact card fills the screen with the title **"Sharing Contact Info"**, their name and details, and two pill buttons: **Receive Only** and **Share**.
+4. **Tap Share** → the title changes to **"Waiting…"** with a spinner and a **Cancel** button, while the card gently waves. The other phone's card is exchanged over Bluetooth at this moment.
+5. **Brief dark flash (about 0.3 s)**, then the **other person's card** appears with a smooth slide and fade: their photo or poster, **their name**, and **their contact details** (phone, email, any extra fields).
+6. **Save Contact** button saves it to the phone's Contacts (open the standard "insert contact" screen pre-filled with their name, phone, and email). A **Done** button closes the screen.
+7. **Receive Only** means the user gets the other person's card without sending their own. **Cancel** closes everything with a smooth fade.
+
+**Implementation rules:**
+- Start the animation **immediately** when a nearby phone is detected, and connect over Bluetooth **at the same time in the background**, so the animation never waits for the connection. The card screen appears when the animation ends, even if the connection is still finishing.
+- The animation must run on the main thread and must be independent of Bluetooth code, so a Bluetooth error can never stop it.
+- Build the blur with `RenderEffect` (Android 12 and newer), with a dark translucent scrim as the fallback for older phones. Build the ripple with an AGSL `RuntimeShader` on Android 13 and newer, with a simple animated wave drawn on a Canvas as the fallback.
+- Use the same animation for the **Test contact card** button in the Test tab, so the user can watch it without a second phone.
+- Add a Settings switch **"Slow-motion animation"** (on by default) and keep the animation always on unless the user turns it off.
+
+## F. The contact card photo must arrive as the SAME photo (never a demo photo)
+
+**Problem to avoid:** The user picks their own photo for their contact card. On the other phone, a **demo or placeholder photo** appears instead of that photo. The other phone must show **exactly the photo the sender chose**.
+
+**Fix all of these:**
+1. **Remove every demo, stock, or placeholder photo from the receive flow.** The received card must show only what the sender actually sent. If the sender has no photo, show a clean **colored poster with the person's initials**, never a stock picture.
+2. **Save the chosen photo properly on the sender.** When the user picks or takes a photo, copy it into the app's private storage right away (do not keep only a gallery link that can stop working). Fix the orientation using the EXIF data, crop it to the portrait poster shape (3:4), and keep that file as the contact card photo. Use this saved file every time the card is shown or sent.
+3. **Send the photo inside the swap, over Bluetooth.** Bluetooth is slow, so shrink the photo first:
+   - Make a **tiny preview** (about 48 x 64 px, blurred, under 2 KB) and a **full photo** (about 480 x 640 px, JPEG or WebP, **under about 40 KB**, lower the quality step by step until it fits).
+   - Send the **text details first** (name, phone, email, fields) so the card appears right away, then the **tiny preview**, then the **full photo**.
+   - On the receiving phone, show the blurred preview immediately and **fade it into the sharp full photo** the moment it finishes arriving.
+   - Send the photo in numbered chunks (as in Part 2, section A, with the real MTU, or about 18 bytes per chunk when MTU is small), with a total length, a **CRC32 checksum**, and retry of missing chunks. On Android 10 and newer, use an **L2CAP channel** for the photo when available because it is much faster, and fall back to chunked GATT on Android 8 and 9 and on any error.
+   - Show a small progress ring on the card while the photo is arriving.
+4. **Save Contact must include the photo.** When the user taps Save Contact, put the received photo into the contact (add it as a photo row in the insert-contact intent) so the contact in the phone's Contacts app has the same picture.
+5. **If the photo fails**, never crash and never swap in a demo picture. Show the preview or the initials poster, plus a small "Photo couldn't be received. Tap to retry" button.
+6. The same rule applies in both directions: A to B and B to A, with different photos on each phone.
+
+## G. Keep working in the background, even after the app is closed
+
+**Goal:** After the user turns Name Drop On, it keeps working when they leave the app, lock the screen, or swipe the app away from recent apps. The user must NOT have to turn Bluetooth off or reopen the app. When two phones are brought together, the contact card still pops up.
+
+**Build it like this:**
+1. Run everything (advertising, scanning, GATT server, RSSI check) in a **foreground service** with type `connectedDevice`, started with `START_STICKY`. Show a persistent notification "Name Drop is on" with **Pause** and **Stop** action buttons.
+2. **Survive swipe-away:** implement `onTaskRemoved` to restart the service, and add a WorkManager job that checks every 15 minutes and restarts the service if Name Drop is On but the service has stopped.
+3. **Survive reboot:** add a `BOOT_COMPLETED` receiver that restarts the service if Name Drop was On.
+4. **Battery:** during setup, ask the user to allow "Unrestricted" battery use (open the system battery-optimization screen for the app), with a friendly explanation and step-by-step screenshots-style guide for Samsung, Xiaomi, and Pixel phones ("Settings → Apps → Name Drop → Battery → Unrestricted"). Show a warning banner on the Name Drop tab if battery is still restricted.
+5. **Low power scanning:** use low-power BLE scan mode while idle, and switch to balanced mode for a few seconds when a Name Drop device is seen nearby, so battery use stays small.
+6. **Show the card from the background** with the same layered approach as section D: overlay if "Display over other apps" is granted, otherwise a full-screen-intent notification that opens the card screen over the lock screen (`setShowWhenLocked`, `setTurnScreenOn`).
+7. Add to the Test tab a **"Background test"** that tells the user: "Close the app, lock your phone, then hold it to the other phone." Show a checklist of what must be on (service running, battery unrestricted, overlay allowed, Bluetooth on).
+
+**Be honest in the app:** In a small "How background mode works" screen, say that some phone makers (for example Samsung, Xiaomi, Huawei) stop background apps unless battery is set to Unrestricted, and that Android requires the notification to stay visible.
+
+**Quick Share mode (so the contact card never gets in the way of file sharing):**
+- Add a switch on the Name Drop tab, **"Quick Share mode"**. When it is on, **pause the contact card proximity trigger** completely (stop reacting to RSSI) so the Name Drop contact card never pops up. Show a banner "Quick Share mode: contact cards are paused" with a button to turn it off. It turns itself off after 5 minutes.
+- Put the same switch in the persistent notification as an action button, so it works with one tap without opening the app. The notification actions are **Pause**, **Quick Share mode**, and **Stop**.
+- Make the contact-card trigger strict (default -45 dBm, and both phones must be running this app, see section D, item 8) so ordinary Quick Share or Name Drop Share use rarely triggers it.
+- Name Drop Share (section I) is never paused by this switch, because it uses its own trigger.
+
+## H. "NFC features" must work for real over Bluetooth
+
+**Requirement:** A simulation is not acceptable. The feature must behave like **real NFC tap-to-pay between two phones**, but using **Bluetooth Low Energy** instead of an NFC chip. Everything is triggered by a **real connection between two real phones**, never by a timer or a fake button.
+
+**Two roles. Entry screen with two big choices (and an X to exit):**
+- **Terminal:** this phone takes the payment.
+- **NFC Reader:** this phone is the one that taps to pay (it holds the card and the balance).
+
+**Terminal phone:**
+1. The **terminal screen opens**: an iOS-style amount keypad, an optional shop name, and a **Request Payment** button.
+2. After Request Payment, show a calm waiting screen: "Hold a phone near this one" with soft animated waves, the amount in large text, and a Cancel button.
+3. Advertise over BLE with role = TERMINAL and run a GATT server holding the payment request (id, amount, shop name, timestamp, random nonce).
+
+**NFC Reader phone:**
+1. Opens the reader screen with the user's card (a fake card in an iOS wallet style), the balance (starts at **4,000 coins**), and the text "Hold near a terminal". It scans for a phone advertising role = TERMINAL.
+
+**When the two phones are held together (this is the real part):**
+1. **Detect proximity with real RSSI**: both phones must be in the complementary roles, and the signal must reach the **Touch distance** value from Settings (default -45 dBm) and stay there for about 300 ms. Then play a very short haptic tick on both phones.
+2. The reader connects over GATT, reads the payment request, and shows the **pill-shaped island** dropping from the top with the amount and "Tap to Pay".
+3. The user confirms with **fingerprint, face, or PIN** (`androidx.biometric`). Then show the **3 – 2 – 1 countdown** and "Hold near the terminal".
+4. The reader sends a payment authorization (request id, nonce, and a signed token) to the terminal over GATT. The terminal checks that it matches its request and sends back a receipt.
+5. **Only when the receipt arrives**, **both phones play the chime at the same moment**, vibrate once, and show the green check animation. The reader's balance goes down and the terminal's "received" total goes up. Save a small transaction history on both phones.
+6. If the balance is too low, play a short "declined" buzz (no chime) and show "Not enough coins" on both phones.
+
+**Hard rules:**
+- **No simulation.** The chime, the check, and the balance change may only happen after a **real receipt message** from the other phone. If no other phone is nearby, show "Waiting for a nearby phone…" and **never** play the chime on its own. Remove any "simulate", "demo timer", or "fake payment" code path for this feature.
+- The **Test tab → "Test NFC features"** must open this same real two-phone flow (no solo fake mode).
+- Timeouts: 30 seconds waiting for a phone, 10 seconds for the transfer. If the phones move apart mid-payment, show "Payment interrupted. Hold the phones closer." and cancel safely with no money moved.
+- The money is **coins with no real value**. Keep a small, quiet "No real money" note in the corner, nothing bigger.
+- **Chime:** an **original** pleasant two-note rising chime (about 0.6 s), generated in code or bundled, played at normal media volume (and a vibration if the phone is silent). Do not use or imitate Apple Pay sounds. Do not use Apple logos or trademarks.
+- Use the same older-phone Bluetooth rules as in Part 2, section A (legacy BLE 4.x, chunked messages, phones that cannot advertise act as the scanner, works on Android 8, 9, 10, and newer).
+- Use `Throwable`-safe error handling around everything here so nothing ever crashes the app.
+
+## I. "Name Drop Share": our own Accept / Decline file sharing
+
+**Why:** Google's real Quick Share is a system feature, so our app can't make **its** popup appear on the other phone (it needs Quick Share enabled and visible there, and it can be missing or limited on some phones). The app must show an **Accept / Decline popup and animation to appear on the other phone every time a photo or file is shared**. So build our **own** file sharing inside the app, working the same way and looking like the Quick Share receiver sheet from reference video B. Call it **"Name Drop Share"** (do not use Google's Quick Share name or logo).
+
+**Sender phone:**
+1. In Photos, Files, or any app, tap **Share** and choose **Name Drop** in the share sheet. Register the app as a share target for images, videos, PDFs, and any file type (`ACTION_SEND` and `ACTION_SEND_MULTIPLE`, `*/*`).
+2. A sheet opens: a preview of the picked file(s), "Hold your phone close to another phone", and nearby Name Drop phones as tappable chips ("Vaibhav's phone"). When the phones touch (the same RSSI Touch distance trigger as the contact card), connect automatically to that phone. Tapping a chip also works.
+3. Show "Waiting for [phone name] to accept…", then progress, then "Sent".
+
+**Receiver phone (works even when the app is in the background, using the same overlay system as Part 2, section B, with the same silent fallbacks):**
+1. A white rounded bottom sheet slides up with the exact states from section 7 of Part 1: **Connecting** (three animated dots) → **"[Phone name] is sharing with you"** with the thumbnail and "1 image (size)" and two buttons, **Decline** and **Accept** → **Receiving…** with a progress bar and Cancel → **Received** with a check mark, **View downloads** and **Open**.
+2. Nothing is saved until the user taps **Accept**. **Decline** sends a refusal and closes everything.
+
+**How to transfer the file (works on Android 8, 9, 10, and newer, no Google services needed):**
+- Send a small **offer** over BLE GATT first (file name, type, size, hash, thumbnail of up to 20 KB). The receiver shows the Accept sheet right away.
+- On Accept, transfer the file over a **Bluetooth Classic RFCOMM socket** (`listenUsingInsecureRfcommWithServiceRecord` / `createInsecureRfcommSocketToServiceRecord`), which works on every Android version and is much faster than BLE. The sender gets the receiver's Bluetooth address from the offer exchange. Use **L2CAP** instead when it is available (Android 10+).
+- Send in blocks of 8 KB with a progress callback, verify a **SHA-256 hash** at the end, and delete incomplete files. Show real progress, speed, and time left. Large files will take a while over Bluetooth, so show an honest time estimate.
+- Save received files with `MediaStore` (Android 10+) or the Downloads folder (older), in a "Name Drop" folder, and show a notification "Received". The **Open** button opens the file in the right app.
+- Support several files at once ("3 photos"), and cancel at any point on either phone without crashing.
+
+**Rules:**
+- Leave Google's own Quick Share alone (do not try to control it). Name Drop Share is a separate feature that always works for any two phones with this app.
+- The **Test tab** gets a "Test Name Drop Share" button that runs the real flow between two phones (no solo fake mode).
+- Add a line in the Quick Share guide: "Prefer Google Quick Share? It works too. Name Drop Share is the built-in option that works on every phone."
+
+**Guide for Google's own Quick Share (inside the app, with illustrations, as in Part 1, section 7):** Add a clear checklist the user can tick off:
+- Turn on Quick Share in Settings → Google → Devices & sharing → Quick Share.
+- Set visibility to "Contacts" or "Everyone (10 minutes)" on the receiving phone.
+- Turn on Bluetooth, Wi-Fi, and Location on both phones.
+- Keep both screens on and unlocked.
+- On the sending phone: Photos → pick a picture → Share → Quick Share → tap the other phone's name.
+- Explain that Quick Share is Google's own feature (needs Google services), so on phones without Google services use Name Drop Share instead.
+
+**Test tab:** Also add **"Test Quick Share"**. It plays the receiver sheet (Connecting, Ready, Receiving, Received) with a fake sender and a visible **"Simulation"** label, so the user can see what Google's Quick Share looks like. This is the only simulation in the app, and it must be labeled.
+
+## J. Debug log screen
+In Settings, add **"Developer → Debug log"**. It shows the last 200 log lines (BLE state changes, RSSI readings, handshake steps, errors, permission results) with a **Copy log** button, so the user can paste the log into a chat if something still fails. Log every error with its full message.
+
+## K. Test plan (show the results at the end)
+1. Both phones: Name Drop On, hold top to top, Share on Phone A, and confirm Phone B shows the poster and the received card.
+2. Repeat from Phone B to Phone A.
+3. Turn Bluetooth off mid-swap and confirm a friendly message, with no crash.
+4. Deny the overlay permission and confirm the full-screen fallback works.
+5. Test on an **Android 10 phone** and an **older Android 8 or 9 phone** (such as a Huawei Mate 20 Lite), plus a new phone, in every combination, and confirm the animation, swap, and Save Contact work.
+6. Hold the phones together and confirm the slow-motion animation plays BEFORE the contact card, then Share, swap, and Save Contact work on both phones.
+7. Close the app, swipe it away, lock the phone, then hold the phones together and confirm the contact card still appears.
+8. Restart the phone with Name Drop On and confirm the service comes back.
+9. Choose a real photo on each phone (two different photos), swap cards, and confirm each phone shows the OTHER phone's real photo (never a demo photo), and that Save Contact stores that photo in Contacts.
+10. Close the app, lock the Huawei Mate 20 Lite, hold it to another phone, and confirm the animation and card appear instantly with NO error message.
+11. Share a photo using Name Drop in the share sheet: confirm the other phone shows the Accept / Decline sheet, then Receiving, Received, Open, and that Decline works.
+12. NFC features: pick Terminal on one phone and NFC Reader on the other, enter an amount, hold the phones together, and confirm the chime plays on both phones only after the real payment goes through. Confirm that with only one phone, the chime never plays.
+13. Turn on Quick Share mode and hold two phones together: confirm no contact card pops up. Turn it off and confirm the contact card works again. Hold the phone near other Bluetooth devices (headphones, a watch) and confirm nothing pops up.
+
+---
+
+# FINAL CHECKLIST (verify every line before finishing)
+- [ ] Researched the references; studied both reference videos and the frame images
+- [ ] Runs on Android 8, 9, 10, and newer, with no Google services needed (A)
+- [ ] No crash from missing classes or permissions on any Android version (A, C)
+- [ ] Animation has the 3 tiers and works on every version; it can never stop the swap (A, E)
+- [ ] Background overlay shows the animation and card instantly, with no error message (B)
+- [ ] Global crash guard, locked iOS design, standard adaptive app icon (C)
+- [ ] Phones shown and described top edge to top edge, end to end, in every guide (C)
+- [ ] Sign in with Google (hidden if no Google services), Apple, and Email
+- [ ] Bluetooth enable flow; details screen with locked country, region rule, age check
+- [ ] Contact card builder with live iOS-style poster preview; chosen photo saved properly
+- [ ] Floating pill navigation with three tabs; Start Name Drop big button; three guides
+- [ ] Settings with the -30 to -70 dBm slider (default -45) and live signal readout
+- [ ] Swap flow: animation first, then own card, Share / Receive Only, waiting, dark flash, received card, Save Contact with photo (E, F)
+- [ ] The other phone's REAL photo arrives (never a demo photo), with preview then sharp fade-in (F)
+- [ ] Foreground service keeps everything running when the app is closed, locked, swiped away, and after reboot (G)
+- [ ] "NFC features" is real: Terminal and NFC Reader, chime only after a real receipt (H)
+- [ ] "Name Drop Share" real file sharing with Accept / Decline sheet in all five states (I)
+- [ ] Contact card trigger only reacts to phones running this app, using a custom service identifier (D)
+- [ ] Quick Share mode switch (tab and notification) pauses contact cards; Google Quick Share checklist guide included (G, I)
+- [ ] Test tab works for every feature, including a labeled "Simulation" Test Quick Share; debug log screen with Copy log (J)
+- [ ] Every item in the test plan (K) passes
